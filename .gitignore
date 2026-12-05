@@ -11,3 +11,7 @@ dist
 coverage
 test-results
 playwright-report
+
+.vercel
+.env*
+HACKATHON_PROJECT_PLAN.md
