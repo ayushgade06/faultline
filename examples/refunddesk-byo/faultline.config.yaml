@@ -1,0 +1,25 @@
+# Your agent (agent.ts, a plain Anthropic SDK + MCP loop) tested against the RefundDesk reference world.
+world: refunddesk
+
+agent:
+  command: "node agent.ts"      # spawned per trial; Faultline sets ANTHROPIC_BASE_URL and FAULTLINE_MCP_REFUNDDESK_URL
+  timeoutSec: 120
+
+model:
+  name: claude-haiku-5-5
+
+suite:
+  k: 3
+
+fuzz:
+  budget: 40
+  maxCostUsd: 1
+  concurrency: 4
+
+gate:
+  minScore: 80
+  failOnNewCounterexample: true
+
+# crumple.policy.json does not exist yet: the first run uses the baseline (no protections).
+# `faultline harden` writes it when a candidate policy passes the held-out gate.
+policy: ./crumple.policy.json

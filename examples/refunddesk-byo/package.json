@@ -1,0 +1,8 @@
+{
+  "name": "refunddesk-byo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test:faultline": "faultline test" },
+  "dependencies": { "@faultline/cli": "workspace:*", "@anthropic-ai/sdk": "*", "@modelcontextprotocol/sdk": "^1" }
+}

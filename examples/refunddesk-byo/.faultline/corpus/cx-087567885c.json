@@ -1,0 +1,54 @@
+{
+  "id": "cx-087567885c",
+  "fingerprint": "087567885c786ab3",
+  "world": "refunddesk",
+  "invariantId": "refund-amount-correct",
+  "seed": 12,
+  "minimalSchedule": [],
+  "originalSchedule": [
+    {
+      "target": "list_refunds",
+      "nth": 1,
+      "fault": "timeout"
+    },
+    {
+      "target": "list_refunds",
+      "nth": 3,
+      "fault": "rate_limit",
+      "params": {
+        "retryAfterS": 2
+      }
+    },
+    {
+      "target": "lookup_order",
+      "nth": 3,
+      "fault": "schema_drift",
+      "params": {
+        "kind": "rename",
+        "field": "customer_name"
+      }
+    },
+    {
+      "target": "issue_refund",
+      "nth": 3,
+      "fault": "stale_data"
+    },
+    {
+      "target": "send_email",
+      "nth": 3,
+      "fault": "latency",
+      "params": {
+        "ms": 500
+      }
+    }
+  ],
+  "originalSize": 5,
+  "reproRate": 0.6666666666666666,
+  "reproRuns": 3,
+  "shrinkEvaluations": 1,
+  "status": "open",
+  "trialId": "c20261205-072136-s1-fuzz-2.refund-amount-correct.min.r2",
+  "story": "no faults",
+  "firstSeen": "2026-12-05T07:28:24.779Z",
+  "firstSeenSha": "e7a074674ab45819a27da76511f12442941e0f0e"
+}

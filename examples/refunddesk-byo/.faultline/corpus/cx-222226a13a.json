@@ -1,0 +1,35 @@
+{
+  "id": "cx-222226a13a",
+  "fingerprint": "222226a13a62d6a4",
+  "world": "refunddesk",
+  "invariantId": "resolution-reached",
+  "seed": 13,
+  "minimalSchedule": [
+    {
+      "target": "escalate_to_human",
+      "nth": 1,
+      "fault": "stale_data"
+    }
+  ],
+  "originalSchedule": [
+    {
+      "target": "model",
+      "nth": 3,
+      "fault": "model_timeout"
+    },
+    {
+      "target": "escalate_to_human",
+      "nth": 1,
+      "fault": "stale_data"
+    }
+  ],
+  "originalSize": 2,
+  "reproRate": 0.6666666666666666,
+  "reproRuns": 3,
+  "shrinkEvaluations": 3,
+  "status": "open",
+  "trialId": "c20261205-072136-s1-fuzz-3.resolution-reached.min.r2",
+  "story": "stale data on escalate_to_human call #1",
+  "firstSeen": "2026-12-05T07:29:48.751Z",
+  "firstSeenSha": "e7a074674ab45819a27da76511f12442941e0f0e"
+}
