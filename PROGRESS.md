@@ -13,8 +13,8 @@ Source of truth: `HACKATHON_PROJECT_PLAN.md` (sections 14–19). This file track
 | M5 CLI + ReleasePilot | in progress (world) | |
 | M6 Fuzzer + shrinker + corpus | in progress | |
 | M7 Hardening + gateway | todo | |
-| M8 Web foundation | todo | |
-| M9 Dashboard UI | in progress | |
+| M8 Web foundation | in progress | apps/web scaffold, Drizzle schema, migration `0000_init` applied to Neon, typed read queries, Zod env. Auth, tokens, ingestion API todo |
+| M9 Dashboard UI | in progress | All pages built and data-driven with loading, empty and error states. Playwright journey spec waits for real campaign data |
 | M10 Hosted demo | todo | |
 | M11 Tool twins | todo | |
 | M12 GitHub Action | todo | |
@@ -31,6 +31,13 @@ Source of truth: `HACKATHON_PROJECT_PLAN.md` (sections 14–19). This file track
 ## New dependencies (reasons)
 - `zod` (engine/ai/twins): LLM output + config validation, per plan.
 - `@anthropic-ai/sdk`, `@modelcontextprotocol/sdk`, `quickjs-emscripten`, `commander`, `yaml`: per plan §15.1.
+- apps/web: `next` 16.5, `react` 19.3, `tailwindcss` 4 (create-next-app defaults); `drizzle-orm` + `@neondatabase/serverless` (Neon over HTTP, plan §15.1); `drizzle-kit` (dev, migrations); `zod` (env validation); `lucide-react` (status and lane icons, always paired with text); `geist` (self-hosted Geist Sans/Mono, so builds need no font fetch); `@playwright/test` (dev, e2e journey spec). Not added: chart lib (plain SVG), Radix (native radios, details and buttons were enough for a11y). `motion` was tried and removed because CSS transitions were enough.
+
+## Web decisions (apps/web)
+- DB deviations from §17.1: traces live in `trials.trace` / `counterexamples.trace` jsonb (no Blob). `trials` and `counterexamples` use the engine's string ids as PKs. `campaigns` adds `scorecard`, `phase`, `events_count`, `featured`, `label`, `error`, and `project_id` is nullable for hosted runs. `trials` adds `ordinal` (fuzz chart x axis), `coverage` (cumulative, optional), `initial_state`, `final_state`, `final_text`. `hardenings` adds `status`, `base_policy`, `error`. New table `hosted_runs`. The jsonb shapes for hardening and twins are defined in `apps/web/src/lib/contracts.ts`, and writers must follow them.
+- Next 16 runs with Cache Components on, so every DB read sits under `<Suspense>` with `await connection()`; the Suspense fallbacks are the designed skeletons. Workspace `.ts` imports compile under Turbopack. `transpilePackages` is set, and apps/web tsconfig has `allowImportingTsExtensions`.
+- The root `.env` DATABASE_URL contains `&`, so shell `source` cuts it short. Use `pnpm --filter @faultline/web dev:local` or `db:migrate` instead: `scripts/with-env.mjs` loads it with `process.loadEnvFile`.
+- Under PPR, `notFound()` inside a streamed Suspense boundary renders the 404 UI but returns HTTP 200. The API routes return real 404s.
 
 ## Measured numbers
 (none yet — every number here must cite a persisted campaign/trial ID)

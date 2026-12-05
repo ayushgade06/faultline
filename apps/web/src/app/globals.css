@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* Faultline tokens: "crash-test facility". One accent (hazard), status colours carry meaning only. */
+@theme {
+  --color-bg: #0e0f12;
+  --color-surface: #16181d;
+  --color-raised: #1c1f26;
+  --color-line: #262a33;
+  --color-line-strong: #353a46;
+  --color-fg: #ecedef;
+  --color-muted: #a3a9b4; /* 7.3:1 on surface */
+  --color-faint: #7d838f; /* 4.6:1 on bg; meta text only */
+  --color-hazard: #ffd60a;
+  --color-ink: #0e0f12; /* text on hazard */
+  --color-pass: #3ddc97;
+  --color-fail: #ff4d4f;
+  --color-fault: #ffb020;
+  --color-policy: #5b8cff;
+  --color-errored: #8a8f98;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* type scale (px): 12 13 14 16 20 26 36 56 */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.625rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 2.25rem;
+  --text-2xl--line-height: 2.5rem;
+  --text-display: 3.5rem;
+  --text-display--line-height: 3.6rem;
+
+  --radius-chip: 3px;
+  --radius-panel: 6px;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-bg);
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "tnum" 0;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-hazard);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--color-hazard);
+  color: var(--color-ink);
+}
+
+/* Hazard stripe: used for the logo, the divergence marker and loading skeletons. Nowhere else. */
+.hazard-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-hazard) 0 6px,
+    var(--color-ink) 6px 12px
+  );
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-raised);
+  border-radius: var(--radius-chip);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background-image: repeating-linear-gradient(-45deg, var(--color-hazard) 0 8px, transparent 8px 16px);
+  background-size: 200% 100%;
+  animation: stripe-slide 1.6s linear infinite;
+}
+@keyframes stripe-slide {
+  to {
+    background-position: -45px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
