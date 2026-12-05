@@ -5,7 +5,7 @@ import { Panel, StatusBadge, Mono } from "@/components/ui";
 import { CopyCommand } from "@/components/copy-button";
 import { TracePlayer } from "@/components/trace-player";
 import { StateDiff } from "@/components/state-diff";
-import { describeFault, worldName, when } from "@/lib/format";
+import { describeFault, engineCxId, worldName, when } from "@/lib/format";
 import { divergenceIndex } from "@/lib/trace";
 
 export function CounterexampleView({ data }: { data: CounterexampleDetail }) {
@@ -88,7 +88,7 @@ export function CounterexampleView({ data }: { data: CounterexampleDetail }) {
 
       <Panel title="Reproduce locally" id="repro">
         <div className="space-y-2 p-4">
-          <CopyCommand command={`npx faultline replay ${cx.id}`} />
+          <CopyCommand command={`npx faultline replay ${engineCxId(cx.fingerprint)}`} />
           <p className="text-xs text-muted">
             Replays the minimal schedule with the recorded model responses up to the first unseen request. Fingerprint <Mono>{cx.fingerprint.slice(0, 16)}</Mono>
           </p>

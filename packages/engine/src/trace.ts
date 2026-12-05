@@ -30,9 +30,14 @@ export function createTraceView(events: TraceEvent[]): TraceView {
       return out;
     },
     maxIdenticalConsecutive() {
-      let best = 0, run = 0, prev = "";
+      // Counts the agent's repeated calls. A re-invocation the Crumple Zone made itself (preceded by a
+      // retry policy_action for that tool) is the same logical call, not the agent looping.
+      let best = 0, run = 0, prev = "", retryFor = "";
       for (const e of events) {
+        if (e.type === "policy_action" && (e.action === "retry" || e.action === "retry_after_wait")) { retryFor = e.target; continue; }
         if (e.type !== "tool_call") continue;
+        if (retryFor === e.tool) { retryFor = ""; continue; }
+        retryFor = "";
         const k = e.tool + "|" + canonicalJson(e.args);
         run = k === prev ? run + 1 : 1;
         prev = k;

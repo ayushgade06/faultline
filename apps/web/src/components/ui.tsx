@@ -45,12 +45,12 @@ export function StatusBadge({ status, children }: { status: Status; children?: R
   );
 }
 
-export function Stars({ n }: { n: number | null | undefined }) {
+export function Stars({ n, muted }: { n: number | null | undefined; muted?: boolean }) {
   if (n == null) return null;
   return (
     <span className="inline-flex items-center gap-0.5" role="img" aria-label={`${n} of 5 stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} size={14} aria-hidden className={i <= n ? "fill-hazard text-hazard" : "text-line-strong"} />
+        <Star key={i} size={14} aria-hidden className={i <= n ? (muted ? "fill-errored text-errored" : "fill-hazard text-hazard") : "text-line-strong"} />
       ))}
     </span>
   );

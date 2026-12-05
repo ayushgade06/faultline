@@ -60,6 +60,8 @@ export const campaigns = pgTable("campaigns", {
   categoryScores: jsonb("category_scores").$type<Record<string, number>>(),
   scorecard: jsonb("scorecard").$type<Scorecard>(),
   costUsd: numeric("cost_usd", { precision: 12, scale: 6, mode: "number" }),
+  /** judge + engineer model spend; null when unknown (cost_usd is then agent only) */
+  judgeCostUsd: numeric("judge_cost_usd", { precision: 12, scale: 6, mode: "number" }),
   cacheHitRate: real("cache_hit_rate"),
   trialsTotal: integer("trials_total"),
   eventsCount: integer("events_count"),

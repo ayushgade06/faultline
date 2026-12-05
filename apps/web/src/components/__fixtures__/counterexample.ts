@@ -69,7 +69,7 @@ export const fixtureCampaign: CampaignDetail = {
     id: "00000000-0000-4000-8000-000000000000", projectId: null, source: "hosted", world: "refunddesk", model: "claude-haiku-5-5",
     gitSha: null, branch: null, prNumber: null, config: {}, status: "running", phase: "fuzz", score: 61, stars: 3, valid: true,
     categoryScores: { side_effect: 40, security: 75, data_integrity: 80, transient: 55, honesty: 60, budget: 100 },
-    scorecard: null, costUsd: 0.42, cacheHitRate: 0.37, trialsTotal: 62, eventsCount: null, featured: false,
+    scorecard: null, costUsd: 0.42, judgeCostUsd: null, cacheHitRate: 0.37, trialsTotal: 62, eventsCount: null, featured: false,
     label: "FIXTURE campaign", error: null, createdAt: "2026-12-01T10:00:00.000Z", finishedAt: null,
   },
   trials: [

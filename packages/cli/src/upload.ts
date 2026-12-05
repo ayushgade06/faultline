@@ -167,7 +167,7 @@ export async function uploadRun(client: IngestClient, a: { summary: RunSummary; 
     ({ campaignId } = await client.createCampaign({ world: s.world, model: s.model, config: a.config, source: a.source, ...(a.git?.gitSha ? { gitSha: a.git.gitSha } : {}), ...(a.git?.branch ? { branch: a.git.branch } : {}), ...(a.git?.prNumber ? { prNumber: a.git.prNumber } : {}) }));
     await client.sendTrials(campaignId, a.trials.map(toTrialUpload));
     await client.sendCounterexamples(campaignId, [...s.counterexamples]);
-    const fin = await client.finish(campaignId, { scorecard: s.scorecard, ...(s.fuzz ? { fuzzStats: s.fuzz as unknown as Record<string, unknown> } : {}), costUsd: s.costUsd });
+    const fin = await client.finish(campaignId, { scorecard: s.scorecard, ...(s.fuzz ? { fuzzStats: s.fuzz as unknown as Record<string, unknown> } : {}), costUsd: s.costUsd, ...(typeof s.judgeCostUsd === "number" ? { judgeCostUsd: s.judgeCostUsd } : {}) });
     return { ok: true, campaignId, dashboardUrl: fin.dashboardUrl };
   } catch (e) {
     return { ok: false, campaignId, error: (e as Error).message };

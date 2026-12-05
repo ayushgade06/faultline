@@ -130,8 +130,8 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
 
 function Iteration({ it, latest }: { it: HardeningIteration; latest: boolean }) {
   const body = (
-    <div className="grid gap-4 p-4 lg:grid-cols-12">
-      <div className="space-y-4 lg:col-span-5">
+    <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-12">
+      <div className="min-w-0 space-y-4 lg:col-span-5">
         <div>
           <h3 className="mb-2 text-xs text-muted">Diagnosis</h3>
           <ul className="space-y-3">
@@ -145,7 +145,7 @@ function Iteration({ it, latest }: { it: HardeningIteration; latest: boolean }) 
           </ul>
         </div>
       </div>
-      <div className="space-y-3 lg:col-span-7">
+      <div className="min-w-0 space-y-3 lg:col-span-7">
         <h3 className="text-xs text-muted">Patches</h3>
         {it.patches.map((p, k) => <PatchCard key={k} p={p} />)}
         {it.dropped?.map((d, k) => (
@@ -155,7 +155,7 @@ function Iteration({ it, latest }: { it: HardeningIteration; latest: boolean }) 
         ))}
       </div>
       {it.verification && (
-        <div className="grid gap-4 md:grid-cols-3 lg:col-span-12">
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3 lg:col-span-12">
           <Grid title="Counterexample corpus" cells={it.verification.corpus} />
           <Grid title="Held-out seeds (set B)" cells={it.verification.heldOut} />
           <Grid title="Control" cells={it.verification.control} />

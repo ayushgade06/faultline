@@ -63,7 +63,7 @@ async function Body() {
           <ul>
             {projects.map((p) => (
               <li key={p.id} className="border-t border-line px-4 py-3 first:border-t-0">
-                <p className="font-medium">{p.name}</p>
+                <Link href={`/projects/${p.slug}`} className="font-medium hover:underline">{p.name}</Link>
                 <p className="mt-0.5 font-mono text-2xs text-faint">{p.slug}, {p.campaigns} campaign{p.campaigns === 1 ? "" : "s"}{p.lastRun ? `, last ${p.lastRun.slice(0, 10)}` : ""}</p>
               </li>
             ))}
@@ -85,9 +85,9 @@ async function Body() {
                     <span className="block truncate">{c.label ?? `${worldName(c.world)} campaign`}</span>
                     <span className="block truncate font-mono text-2xs text-faint">{c.model}, {c.source}{c.branch ? `, ${c.branch}` : ""}, {when(c.createdAt)}</span>
                   </span>
-                  <span className="hidden sm:block"><Stars n={c.stars} /></span>
+                  <span className="hidden sm:block"><Stars n={c.stars} muted={c.valid === false} /></span>
                   <span className="hidden text-xs text-muted sm:block">{c.counterexamples} counterex.</span>
-                  <span className="tnum font-mono">{c.status === "completed" ? c.score ?? "–" : <span className="text-xs text-muted">{c.status}</span>}</span>
+                  <span className={`tnum font-mono ${c.valid === false ? "text-errored" : ""}`} title={c.valid === false ? "Invalid: control failed" : undefined}>{c.status === "completed" ? <>{c.score ?? "–"}{c.valid === false && <span className="sr-only"> (invalid: control failed)</span>}</> : <span className="text-xs text-muted">{c.status}</span>}</span>
                 </Link>
               </li>
             ))}

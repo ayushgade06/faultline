@@ -216,3 +216,40 @@ describe("crumpleFetch", () => {
     expect((await t(msgs, post())).status).toBe(400);
   });
 });
+
+describe("idempotency respects the tool input schema", () => {
+  it("injects the key only into tools that declare it", async () => {
+    const { withCrumpleZone, BASELINE_POLICY, applyPatch } = await import("./index.ts");
+    const r = applyPatch(BASELINE_POLICY, "tools.*.idempotency.enabled", true);
+    if (!r.ok) throw new Error(r.error);
+    const seen: Record<string, Record<string, unknown>> = {};
+    const zone = withCrumpleZone(async (tool, args) => { seen[tool] = args; return { ok: true, content: {} }; }, r.policy, {
+      clock: { now: () => 0, sleep: async () => {} }, sessionId: "s",
+      toolSchemas: {
+        issue_refund: { inputSchema: { type: "object", properties: { order_id: {}, idempotency_key: {} } } },
+        send_email: { inputSchema: { type: "object", properties: { to: {} } } },
+      },
+    });
+    await zone.call("issue_refund", { order_id: "ORD-1" });
+    await zone.call("send_email", { to: "a@b.c" });
+    expect(typeof seen.issue_refund.idempotency_key).toBe("string");
+    expect(seen.send_email).toEqual({ to: "a@b.c" });
+  });
+});
+
+describe("crumpleFetch response integrity", () => {
+  it("retries a 200 whose JSON body was truncated, then returns the intact response", async () => {
+    const { crumpleFetch, BASELINE_POLICY, applyPatch } = await import("./index.ts");
+    let p = BASELINE_POLICY;
+    for (const [k, v] of [["model.retry.enabled", true], ["model.retry.maxAttempts", 3], ["model.retry.retryOn", ["5xx"]]] as const) {
+      const r = applyPatch(p, k, v); if (!r.ok) throw new Error(r.error); p = r.policy;
+    }
+    const full = JSON.stringify({ type: "message", content: [{ type: "text", text: "ok" }] });
+    let calls = 0;
+    const f = crumpleFetch(async () => new Response(calls++ === 0 ? full.slice(0, 20) : full, { status: 200, headers: { "content-type": "application/json" } }),
+      p, { clock: { now: () => 0, sleep: async () => {} } });
+    const res = await f("https://api.anthropic.com/v1/messages", { method: "POST", body: "{}" });
+    expect(calls).toBe(2);
+    expect(await res.json()).toEqual(JSON.parse(full));
+  });
+});

@@ -1,0 +1,1 @@
+ALTER TABLE "campaigns" ADD COLUMN "judge_cost_usd" numeric(12, 6);

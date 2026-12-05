@@ -36,6 +36,7 @@ export function CampaignView({ initial }: { initial: CampaignDetail }) {
   const suiteRows = groupSuite(trials, scoreByScenario);
   const fuzz = trials.filter((t) => t.kind === "fuzz");
   const done = trials.length;
+  const agentCost = sc?.costUsd ?? c.costUsd ?? 0;
 
   return (
     <div className="space-y-4 pb-16">
@@ -64,15 +65,18 @@ export function CampaignView({ initial }: { initial: CampaignDetail }) {
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel title="Resilience score" className="lg:col-span-4" id="score">
           <div className="flex items-center gap-5 p-4">
-            <ScoreDial score={c.score} size={136} />
+            <ScoreDial score={c.score} size={136} muted={c.valid === false} />
             <div className="space-y-2.5">
-              <Stars n={c.stars} />
+              <Stars n={c.stars} muted={c.valid === false} />
               {c.valid == null ? (
                 <p className="text-xs text-muted">Validity is decided when the control scenario finishes.</p>
               ) : c.valid ? (
                 <p className="flex items-center gap-1.5 text-xs text-pass"><ShieldCheck size={14} aria-hidden /> Valid: control passed</p>
               ) : (
-                <p className="flex items-center gap-1.5 text-xs text-fail"><TriangleExclamationPoint size={14} aria-hidden /> Invalid: control failed</p>
+                <>
+                  <p className="flex items-center gap-1.5 text-sm font-medium text-fail"><TriangleExclamationPoint size={14} aria-hidden /> Invalid: control failed</p>
+                  <p className="text-xs text-muted">The score is not meaningful until the no-fault control passes.</p>
+                </>
               )}
               {sc && <p className="text-xs text-muted">pass^k on <span className="font-mono text-fg">{pct(sc.passK)}</span> of scenarios</p>}
             </div>
@@ -88,7 +92,8 @@ export function CampaignView({ initial }: { initial: CampaignDetail }) {
         <Panel title="Run" className="lg:col-span-4" id="run">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-4">
             <Stat label="Trials" value={`${done}${c.trialsTotal ? ` / ${c.trialsTotal}` : ""}`} hint={sc ? `${sc.errored} errored, excluded` : undefined} />
-            <Stat label="Cost" value={usd(sc?.costUsd ?? c.costUsd)} />
+            <Stat label="Cost" value={usd(agentCost + (c.judgeCostUsd ?? 0))}
+              hint={c.judgeCostUsd != null ? `agent ${usd(agentCost)} · judge/engineer ${usd(c.judgeCostUsd)}` : "agent only"} />
             <Stat label="Latency p50 / p95" value={sc ? `${ms(sc.latencyMs.p50)} / ${ms(sc.latencyMs.p95)}` : "–"} />
             <Stat label="Replay cache hits" value={pct(sc?.cacheHitRate ?? c.cacheHitRate)} />
           </dl>

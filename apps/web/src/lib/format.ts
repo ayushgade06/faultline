@@ -65,4 +65,7 @@ export function when(iso: string | null | undefined) {
   return d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
 }
 
+/** The id `faultline replay` understands (corpus.ts makeCounterexample: "cx-" + fingerprint[0..10]); DB row ids are scoped. */
+export const engineCxId = (fingerprint: string) => `cx-${fingerprint.slice(0, 10)}`;
+
 export const shortId = (id: string) => id.slice(0, 8);

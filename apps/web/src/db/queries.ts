@@ -2,6 +2,7 @@
 // (dates as ISO strings) so the same shape travels through RSC props and /api responses.
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "./index";
+import { wilson } from "@faultline/engine";
 import { currentUser } from "@/auth";
 import {
   campaigns, trials, counterexamples, hardenings, leaderboardEntries, projects, twins,
@@ -167,9 +168,10 @@ export type LeaderboardDTO = Awaited<ReturnType<typeof getLeaderboard>>[number];
 /** FEATURED_CAMPAIGN_ID if set, else the newest completed campaign flagged featured. */
 export async function getFeaturedCampaign(featuredId?: string) {
   const db = getDb();
-  const where = featuredId && isUuid(featuredId)
+  const viewer = await viewerId();
+  const where = and(visibleCampaigns(viewer), featuredId && isUuid(featuredId)
     ? eq(campaigns.id, featuredId)
-    : and(eq(campaigns.featured, true), eq(campaigns.status, "completed"));
+    : and(eq(campaigns.featured, true), eq(campaigns.status, "completed")));
   const [c] = await db.select().from(campaigns).where(where).orderBy(desc(campaigns.createdAt)).limit(1);
   if (!c) return null;
   const cxs = await db.select(cxSummaryCols).from(counterexamples).where(eq(counterexamples.campaignId, c.id))
@@ -206,4 +208,55 @@ export async function dbPing(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** A project by slug if the viewer may see it (public, or theirs). */
+export async function getProjectBySlug(slug: string) {
+  const [p] = await getDb().select({ id: projects.id, name: projects.name, slug: projects.slug, public: projects.public, createdAt: projects.createdAt })
+    .from(projects).where(eq(projects.slug, slug)).limit(1);
+  if (!p || !(await canView(p.id))) return null;
+  return iso(p);
+}
+
+export interface DerivedLeaderboardRow {
+  world: string; model: string; policy: "baseline" | "hardened"; score: number; passK: number; ciLow: number; ciHigh: number;
+  n: number; campaigns: number; campaignId: string; createdAt: string;
+}
+
+const DEFAULT_POLICY_PATH = "./crumple.policy.json";
+/** Hosted runs always use the baseline policy; CLI runs record the policy file path in config, the default path is the baseline. */
+const isHardened = (config: Record<string, unknown>) => typeof config.policy === "string" && config.policy !== DEFAULT_POLICY_PATH;
+
+/**
+ * Read-only fallback for an empty leaderboard_entries: finished, valid campaigns grouped by (world, model, policy).
+ * n = non-control scenario runs pooled over the group; pass^k is the pooled pass rate with a 95% Wilson interval; score is the
+ * mean campaign score. Every row links to the group's newest campaign. Nothing is stored.
+ */
+export async function deriveLeaderboard(world?: string): Promise<DerivedLeaderboardRow[]> {
+  const viewer = await viewerId();
+  const rows = await getDb().select({
+    id: campaigns.id, world: campaigns.world, model: campaigns.model, config: campaigns.config, score: campaigns.score,
+    scorecard: campaigns.scorecard, createdAt: campaigns.createdAt,
+  }).from(campaigns)
+    .where(and(eq(campaigns.status, "completed"), eq(campaigns.valid, true), visibleCampaigns(viewer),
+      world ? eq(campaigns.world, world) : sql`${campaigns.world} is not null`))
+    .orderBy(desc(campaigns.createdAt));
+  const groups = new Map<string, { r: typeof rows; passes: number; runs: number }>();
+  for (const r of rows) {
+    if (!r.world || r.score == null) continue;
+    const key = JSON.stringify([r.world, r.model, isHardened(r.config) ? "hardened" : "baseline"]);
+    const g = groups.get(key) ?? { r: [], passes: 0, runs: 0 };
+    g.r.push(r);
+    for (const s of r.scorecard?.scenarios ?? []) if (s.category !== "control") { g.passes += s.passes; g.runs += s.passes + s.fails; }
+    groups.set(key, g);
+  }
+  return [...groups.entries()].map(([key, g]) => {
+    const [w, model, policy] = JSON.parse(key) as [string, string, "baseline" | "hardened"];
+    const ci = wilson(g.passes, g.runs);
+    return {
+      world: w, model, policy, score: Math.round(g.r.reduce((a, x) => a + x.score!, 0) / g.r.length),
+      passK: g.runs ? g.passes / g.runs : 0, ciLow: ci.low, ciHigh: ci.high, n: g.runs, campaigns: g.r.length,
+      campaignId: g.r[0]!.id, createdAt: g.r[0]!.createdAt.toISOString(),
+    };
+  }).sort((a, b) => a.world.localeCompare(b.world) || b.score - a.score);
 }

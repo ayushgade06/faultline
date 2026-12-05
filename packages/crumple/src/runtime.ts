@@ -19,7 +19,7 @@ export interface ZoneOpts {
   clock: Clock;
   sessionId: string;
   onAction?: (a: PolicyAction) => void;
-  toolSchemas?: Record<string, { outputSchema?: Record<string, unknown> }>;
+  toolSchemas?: Record<string, { outputSchema?: Record<string, unknown>; inputSchema?: Record<string, unknown> }>;
   random?: () => number;
 }
 
@@ -123,7 +123,11 @@ export function withCrumpleZone(
     }
 
     let sendArgs = args;
-    if (p.idempotency.enabled) {
+    // Only inject the key where the tool declares it: strict APIs reject unknown arguments, so a blanket
+    // "*" idempotency setting must not break tools without an idempotency parameter. Unknown schema => inject.
+    const inSchema = opts.toolSchemas?.[tool]?.inputSchema as { properties?: Record<string, unknown> } | undefined;
+    const acceptsKey = !inSchema || !!inSchema.properties?.[p.idempotency.keyArg];
+    if (p.idempotency.enabled && acceptsKey) {
       const { [p.idempotency.keyArg]: _drop, ...rest } = args;
       const key = createHash("sha256").update(`${sessionId}\0${tool}\0${canonical(rest)}`).digest("hex").slice(0, 32);
       sendArgs = { ...args, [p.idempotency.keyArg]: key };
@@ -244,6 +248,24 @@ export function crumpleFetch(
         const r = await Promise.race([doFetch, clock.sleep(m.timeoutMs).then(() => undefined)]);
         if (!r) { ac.abort(); emit("timeout", `${m.timeoutMs}ms`); }
         res = r;
+      }
+
+      // Integrity check: a 200 whose body was cut off (dropped connection, truncated SSE) is as transient as a
+      // 5xx, but no status code says so. When retries are on, buffer the body and retry it under the "5xx" class.
+      // ponytail: buffering an SSE body removes streaming latency benefits for that request; tee + validate if needed.
+      if (res && res.ok && m.retry.enabled && m.retry.retryOn.includes("5xx") && n < max) {
+        const text = await res.text();
+        const sse = res.headers.get("content-type")?.includes("event-stream");
+        let intact = true;
+        if (sse) intact = text.includes("message_stop");
+        else try { JSON.parse(text); } catch { intact = false; }
+        if (!intact) {
+          const d = m.retry.baseDelayMs * 2 ** (n - 1) + jitter(m.retry.baseDelayMs, random);
+          emit("retry", `truncated response, attempt ${n + 1} after ${d}ms`);
+          await clock.sleep(d);
+          continue;
+        }
+        res = new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers });
       }
 
       const status = res?.status;

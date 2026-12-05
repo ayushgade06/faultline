@@ -80,7 +80,7 @@ export async function runHostedCampaign(campaignId: string, req: HostedRequest, 
     });
     await chain;
     const total = result.costUsd + s.meter.usd;
-    await finishCampaign(campaignId, { scorecard: result.scorecard, costUsd: total, trialsTotal: result.trials.length }, result.fuzzStats as unknown as Record<string, unknown> | undefined);
+    await finishCampaign(campaignId, { scorecard: result.scorecard, costUsd: result.costUsd, judgeCostUsd: s.meter.usd, trialsTotal: result.trials.length }, result.fuzzStats as unknown as Record<string, unknown> | undefined);
     await updateHostedRunCost(campaignId, total);
   } catch (e) {
     await failCampaign(campaignId, msg(e), meterUsd()).catch(() => {});

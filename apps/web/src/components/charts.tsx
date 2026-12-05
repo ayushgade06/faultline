@@ -3,7 +3,7 @@ import type { ScenarioScore } from "@faultline/engine";
 import { CATEGORY_LABEL } from "@/lib/format";
 import { StatusIcon } from "./ui";
 
-export function ScoreDial({ score, size = 168 }: { score: number | null; size?: number }) {
+export function ScoreDial({ score, size = 168, muted }: { score: number | null; size?: number; muted?: boolean }) {
   const r = 44, c = 2 * Math.PI * r, sweep = 0.75; // 270° gauge
   const v = score == null ? 0 : Math.max(0, Math.min(100, score)) / 100;
   return (
@@ -13,7 +13,7 @@ export function ScoreDial({ score, size = 168 }: { score: number | null; size?: 
         <circle cx="50" cy="50" r={r} fill="none" stroke="var(--color-line)" strokeWidth="7"
           strokeDasharray={`${c * sweep} ${c}`} />
         {score != null && (
-          <circle cx="50" cy="50" r={r} fill="none" stroke="var(--color-hazard)" strokeWidth="7"
+          <circle cx="50" cy="50" r={r} fill="none" stroke={muted ? "var(--color-errored)" : "var(--color-hazard)"} strokeWidth="7"
             strokeDasharray={`${c * sweep * v} ${c}`} />
         )}
         {/* tick marks at the star thresholds */}
@@ -23,7 +23,7 @@ export function ScoreDial({ score, size = 168 }: { score: number | null; size?: 
             stroke="var(--color-faint)" strokeWidth="1" />;
         })}
       </g>
-      <text x="50" y="54" textAnchor="middle" className="fill-fg font-mono" fontSize="26" fontWeight="600">
+      <text x="50" y="54" textAnchor="middle" className={`${muted ? "fill-errored" : "fill-fg"} font-mono`} fontSize="26" fontWeight="600">
         {score ?? "–"}
       </text>
       <text x="50" y="68" textAnchor="middle" className="fill-[var(--color-muted)]" fontSize="7.5">of 100</text>

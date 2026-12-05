@@ -93,6 +93,8 @@ export const FinishSchema = z.object({
   scorecard: ScorecardSchema,
   fuzzStats: z.record(z.string(), z.unknown()).optional(),
   costUsd: z.number(),
+  /** Judge + Engineer spend (Faultline's own LLM calls), separate from the agent under test */
+  judgeCostUsd: z.number().optional(),
 });
 export type Finish = z.infer<typeof FinishSchema>;
 export const FinishResponseSchema = z.object({ dashboardUrl: z.string(), baseComparison: z.record(z.string(), z.unknown()).optional() });

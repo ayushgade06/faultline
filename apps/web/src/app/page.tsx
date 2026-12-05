@@ -123,8 +123,8 @@ async function Featured() {
     <div className="space-y-3">
       <article className="rounded-panel border border-line bg-surface">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-xs text-muted">
-          <span>{worldName(c.world)}, <span className="font-mono">{c.model}</span></span>
-          <span>{when(c.finishedAt ?? c.createdAt)}</span>
+          <span>{worldName(c.world)}, <span className="font-mono">{c.model}</span>{c.valid === false && <span className="text-fail"> · Invalid: control failed</span>}</span>
+          <Link href={`/campaigns/${c.id}`} className="hover:text-fg">recorded {when(c.finishedAt ?? c.createdAt)}</Link>
         </header>
         {cx ? (
           <div className="p-5">
@@ -138,7 +138,7 @@ async function Featured() {
               ))}
             </ol>
             {cx.story && <p className="mt-4 text-sm text-muted">{cx.story}</p>}
-            <dl className="mt-5 grid grid-cols-3 gap-4 border-t border-line pt-4">
+            <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 border-t border-line pt-4">
               <div><dt className="text-xs text-muted">Shrunk from</dt><dd className="tnum font-mono">{cx.originalSize} faults</dd></div>
               <div><dt className="text-xs text-muted">Reproduces</dt><dd className="tnum font-mono">{Math.round(cx.reproRate * (cx.reproRuns ?? 3))}/{cx.reproRuns ?? 3}</dd></div>
               <div><dt className="text-xs text-muted">Seed</dt><dd className="tnum font-mono">{cx.seed}</dd></div>
@@ -165,7 +165,7 @@ async function Featured() {
           </>
         ) : (
           <>
-            <span className="flex items-center gap-3"><span className="tnum font-mono">{c.score ?? "–"}</span><Stars n={c.stars} /></span>
+            <span className="flex items-center gap-3"><span className={`tnum font-mono ${c.valid === false ? "text-errored" : ""}`}>{c.score ?? "–"}</span><Stars n={c.stars} muted={c.valid === false} />{c.valid === false && <span className="text-xs text-fail">Invalid: control failed</span>}</span>
             <span className="text-muted">No hardening run on this campaign yet</span>
             <Link href={`/campaigns/${c.id}`} className="text-muted hover:text-fg">Campaign</Link>
           </>

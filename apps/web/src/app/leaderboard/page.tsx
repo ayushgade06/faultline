@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import type { Metadata } from "next";
-import { getLeaderboard } from "@/db/queries";
+import { getLeaderboard, deriveLeaderboard } from "@/db/queries";
 import { Container, PageHeader, PageSkeleton, EmptyState, ButtonLink } from "@/components/ui";
 import { ErrorState } from "@/components/error-state";
 import { WORLDS, worldName, when } from "@/lib/format";
@@ -25,9 +25,10 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
   await connection();
   const w = (await searchParams).world;
   const world = typeof w === "string" && w in WORLDS ? w : undefined;
-  let rows;
+  let rows, derived = false;
   try {
     rows = await getLeaderboard(world);
+    if (rows.length === 0) { rows = (await deriveLeaderboard(world)).map((r) => ({ ...r, id: r.campaignId })); derived = true; }
   } catch (e) {
     return <ErrorState error={e} retryHref="/leaderboard" />;
   }
@@ -39,6 +40,9 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
             className={`rounded-[2px] px-3 py-1 ${(world ?? "") === id ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}>{name}</Link>
         ))}
       </nav>
+      {derived && rows.length > 0 && (
+        <p className="text-xs text-muted">No published entries yet. Showing finished, valid campaigns grouped by world, model and policy; pass^k pools scenario runs across each group. Computed on read, not published.</p>
+      )}
       {rows.length === 0 ? (
         <EmptyState title="No leaderboard entries yet" action={<ButtonLink href="/demo" variant="ghost">Run a campaign</ButtonLink>}>
           Entries are published only from completed campaigns with k ≥ 5. None have been published{world ? ` for ${worldName(world)}` : ""} yet.
@@ -61,12 +65,12 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-2.5">{worldName(r.world)}</td>
-                  <td className="px-3 font-mono text-xs">{r.model}</td>
-                  <td className={`px-3 text-xs ${r.policy === "hardened" ? "text-policy" : "text-muted"}`}>{r.policy}</td>
-                  <td className="tnum px-3 text-right font-mono">{r.score}</td>
-                  <td className="px-3"><Whisker v={r.passK} lo={r.ciLow} hi={r.ciHigh} /></td>
-                  <td className="tnum px-3 text-right font-mono text-xs text-muted">{r.n}</td>
+                  <td className="px-4 py-2.5"><Link href={`/campaigns/${r.campaignId}`} className="hover:underline">{worldName(r.world)}</Link></td>
+                  <td className="px-3 font-mono text-xs"><Link href={`/campaigns/${r.campaignId}`} className="hover:underline">{r.model}</Link></td>
+                  <td className={`px-3 text-xs ${r.policy === "hardened" ? "text-policy" : "text-muted"}`}><Link href={`/campaigns/${r.campaignId}`} className="hover:underline">{r.policy}</Link></td>
+                  <td className="tnum px-3 text-right font-mono"><Link href={`/campaigns/${r.campaignId}`} className="hover:underline">{r.score}</Link></td>
+                  <td className="px-3"><Link href={`/campaigns/${r.campaignId}`} aria-label="Campaign pass^k"><Whisker v={r.passK} lo={r.ciLow} hi={r.ciHigh} /></Link></td>
+                  <td className="tnum px-3 text-right font-mono text-xs text-muted"><Link href={`/campaigns/${r.campaignId}`} className="hover:text-fg">{r.n}</Link></td>
                   <td className="px-4 text-right text-xs">
                     <Link href={`/campaigns/${r.campaignId}`} className="text-muted hover:text-fg" title={when(r.createdAt)}>{r.campaignId.slice(0, 8)}</Link>
                   </td>

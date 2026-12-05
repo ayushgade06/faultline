@@ -147,7 +147,10 @@ export async function upsertCounterexamples(campaignId: string, projectId: strin
 
 export interface FinishInput {
   scorecard: Scorecard;
+  /** agent spend */
   costUsd: number;
+  /** judge/engineer spend when known */
+  judgeCostUsd?: number | undefined;
   fuzzStats?: Record<string, unknown> | undefined;
   trialsTotal?: number | undefined;
 }
@@ -156,7 +159,7 @@ export function scorecardColumns(f: FinishInput) {
   const s = f.scorecard;
   return {
     status: "completed" as const, phase: null, score: s.score, stars: s.stars, valid: s.valid, categoryScores: s.categories,
-    scorecard: s, costUsd: f.costUsd, cacheHitRate: s.cacheHitRate, finishedAt: new Date(),
+    scorecard: s, costUsd: f.costUsd, ...(f.judgeCostUsd !== undefined ? { judgeCostUsd: f.judgeCostUsd } : {}), cacheHitRate: s.cacheHitRate, finishedAt: new Date(),
     ...(f.trialsTotal !== undefined ? { trialsTotal: f.trialsTotal } : {}),
   };
 }

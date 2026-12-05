@@ -15,7 +15,7 @@ export function createToolPipeline(opts: {
   tools: ToolDef[];
   emit: (e: TraceEventInput) => void;
 }): ToolInvoke {
-  const toolSchemas = Object.fromEntries(opts.tools.map((t) => [t.name, { outputSchema: t.outputSchema }]));
+  const toolSchemas = Object.fromEntries(opts.tools.map((t) => [t.name, { outputSchema: t.outputSchema, inputSchema: t.inputSchema }]));
   const zone = withCrumpleZone(opts.invoke, opts.policy, {
     clock: opts.clock,
     sessionId: opts.sessionId,
