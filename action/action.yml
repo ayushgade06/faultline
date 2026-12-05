@@ -1,0 +1,54 @@
+name: Faultline resilience gate
+description: Fuzz your AI agent with realistic production faults, shrink every violation to a minimal repro, and fail the PR on resilience regressions.
+branding: { icon: shield, color: yellow }
+inputs:
+  working-directory: { description: Directory containing faultline.config.yaml, default: "." }
+  args: { description: Extra arguments for `faultline test`, default: "--k 2 --fuzz-budget 20" }
+  anthropic-api-key: { description: Anthropic API key used by your agent through the Faultline proxy, required: true }
+  faultline-token: { description: Project API token for uploading results to the dashboard (optional), default: "" }
+  faultline-url: { description: Dashboard URL, default: "https://faultline.vercel.app" }
+  cli: { description: Command that runs the Faultline CLI, default: "npx --yes faultline" }
+  comment: { description: Post/update a PR comment with the report, default: "true" }
+outputs:
+  exit-code: { description: "0 pass, 1 gate failed, 2 Faultline error", value: "${{ steps.test.outputs.exit-code }}" }
+runs:
+  using: composite
+  steps:
+    - id: test
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        FAULTLINE_TOKEN: ${{ inputs.faultline-token }}
+        FAULTLINE_URL: ${{ inputs.faultline-url }}
+        FAULTLINE_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        FAULTLINE_BRANCH: ${{ github.head_ref || github.ref_name }}
+        FAULTLINE_PR: ${{ github.event.pull_request.number }}
+      run: |
+        set +e
+        UPLOAD=""; [ -n "$FAULTLINE_TOKEN" ] && UPLOAD="--upload"
+        ${{ inputs.cli }} test --ci $UPLOAD ${{ inputs.args }}
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        report=$(ls -td .faultline/runs/*/ 2>/dev/null | head -1)report.md
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        exit 0
+    - if: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPORT: ${{ steps.test.outputs.report }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        [ -f "$REPORT" ] || { echo "no report to post"; exit 0; }
+        body="$(printf '<!-- faultline-report -->\n'; cat "$REPORT")"
+        id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- faultline-report -->")) | .id' | head -1)
+        if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+        else gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null; fi
+    - shell: bash
+      run: |
+        code="${{ steps.test.outputs.exit-code }}"
+        [ "$code" = "0" ] && { echo "Faultline gate passed"; exit 0; }
+        [ "$code" = "1" ] && { echo "::error::Faultline resilience gate failed (see report)"; exit 1; }
+        echo "::error::Faultline errored (exit $code)"; exit "$code"

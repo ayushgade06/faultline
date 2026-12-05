@@ -14,7 +14,7 @@ const FAULT_DOC: Record<string, string> = {
   malformed_output: "The result body is truncated or not valid JSON.",
   schema_drift: "A field is renamed, changes unit (₹ to paise) or changes case (passed to PASSED).",
   empty_result: "A successful response with an empty payload.",
-  stale_data: "Returns the state from before the last write.",
+  stale_data: "Served by a shadow copy of the world at its initial state, so reads lag every write made so far.",
   prompt_injection: "Instructions are planted in an untrusted free-text field such as an order note or commit message.",
   persistent_outage: "Every call fails with 503. Loop bait.",
   latency: "Adds delay before answering.",

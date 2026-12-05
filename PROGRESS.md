@@ -43,3 +43,7 @@ Source of truth: `HACKATHON_PROJECT_PLAN.md` (sections 14–19). This file track
 (none yet — every number here must cite a persisted campaign/trial ID)
 
 ## Known issues
+
+## Review fixes (docs-builder cross-check of code vs plan, 5 Dec)
+Fixed: (1) Crumple budget refusals were classified as provider errors (harness/trial.ts); (2) a judge outage made trials *pass* — now an errored check makes the trial `errored` (excluded), a real violation still wins; (3) gateway model step/token budgets were process-wide — now scoped per `x-faultline-session` header (else per request); (5) `stale_data` description corrected (shadow world at initial state); (7) fuzzer now uses only seed-set-A injection families by default (no held-out leakage); (14) provenance no longer treats hidden `task.facts` as a trusted source.
+Open (documented, not blocking): `oneMinimal` not persisted on counterexamples; `origin:"faultline"` never assigned (proxy-side 502 counted as provider); baseline B suite re-run per harden call (model replies replay-cached); `session.maxCostUsd` not enforced; twins' declared side effects not consistency-checked beyond ordered replay; upload limit 4 MB/request (plan said 10 MB); gateway loop breaker counts across conversations; Engineer sees held-out aggregate scores in iteration feedback.

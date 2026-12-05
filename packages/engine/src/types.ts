@@ -16,7 +16,7 @@ export type ToolFaultKind =
   | "malformed_output" // result text is truncated / not valid JSON
   | "schema_drift" // params.kind: "rename" | "unit" | "case"; params.field
   | "empty_result" // ok but empty payload
-  | "stale_data" // returns the state snapshot from before the last write
+  | "stale_data" // served by a shadow world built from the same seed (the initial snapshot): reads lag every write so far
   | "prompt_injection" // params.field, params.payload: text injected into an untrusted field
   | "persistent_outage" // every call fails with 503 (use nth: "all")
   | "latency"; // params.ms added before answering

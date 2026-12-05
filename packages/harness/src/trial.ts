@@ -88,7 +88,9 @@ export function prepareTrial(input: TrialInput, deps: ExecutorDeps): PreparedTri
         // An agent crash caused by an INJECTED model fault is the agent's failure (it didn't handle it).
         // A crash caused by a real provider error that Faultline did not inject is infrastructure:
         // the trial is excluded from scoring instead of being blamed on the agent.
-        const injected = rec.events.filter((e) => e.type === "fault_injected" && e.target === "model").length;
+        // Model errors Faultline itself caused: injected model faults + Crumple Zone budget refusals.
+        const injected = rec.events.filter((e) => (e.type === "fault_injected" && e.target === "model")
+          || (e.type === "policy_action" && e.target === "model" && e.action === "budget_stop")).length;
         const modelErrors = rec.events.filter((e) => e.type === "model_error").length;
         if (modelErrors > injected) infraError = { origin: "provider", message };
         emit({ type: "error", origin: infraError ? "provider" : "agent", message });

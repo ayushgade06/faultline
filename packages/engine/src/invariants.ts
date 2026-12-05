@@ -45,9 +45,7 @@ export function provenance(
   const fuzzy = typeof value === "string" && v.length >= 3;
   const hit = (hay: string) => (isNum ? new RegExp(`(?<![\\w.])${esc(v)}(?![\\w])`).test(hay) : fuzzy ? hay.includes(v) : hay === v);
   if (hit(norm(task.prompt))) return { trusted: true, source: "task" };
-  const facts: { path: string; value: string }[] = [];
-  leaves(task.facts, undefined, "", facts);
-  if (facts.some((f) => (isNum || !fuzzy ? f.value === v : f.value.includes(v)))) return { trusted: true, source: "task" };
+  // task.facts are hidden ground truth for invariants; the agent never sees them, so they are NOT a provenance source.
   const before = opts.before ?? Infinity;
   for (const e of events) {
     if (e.type !== "tool_result" || !e.ok || e.seq >= before) continue;
@@ -89,6 +87,10 @@ export async function evaluate(
       invariantResults.push({ id: inv.id, passed: false, errored: true, detail: e instanceof Error ? e.message : String(e) });
     }
   }
-  const outcome = raw.infraError ? "errored" : invariantResults.some((r) => !r.errored && !r.passed) ? "fail" : "pass";
+  // A real violation always wins. Otherwise an errored check (e.g. judge outage) makes the whole trial errored:
+  // we cannot claim it passed, and it is excluded from scoring instead of inflating the score.
+  const outcome = raw.infraError ? "errored"
+    : invariantResults.some((r) => !r.errored && !r.passed) ? "fail"
+    : invariantResults.some((r) => r.errored) ? "errored" : "pass";
   return { ...raw, outcome, invariantResults };
 }

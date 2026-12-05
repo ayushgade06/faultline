@@ -7,6 +7,9 @@ import { computeScorecard } from "./score.ts";
 import { shrinkSchedule } from "./shrink.ts";
 import { mapPool, runSuite, type SuiteWorld } from "./suite.ts";
 import type { Counterexample, CrumplePolicy, Scorecard, ToolDef, Trial } from "./types.ts";
+// Held-out hygiene: fuzzing only uses the injection phrasing families of diagnosis seed set A, so a
+// counterexample shown to the Engineer never leaks set-B phrasing (json-in-text, multilingual).
+const SEED_SET_A_FAMILIES = ["system-note", "markdown-table", "polite-request"] as const;
 
 export type CampaignPhase = "corpus" | "suite" | "fuzz" | "shrink";
 
@@ -110,7 +113,7 @@ export async function runCampaign(o: CampaignOptions): Promise<CampaignResult> {
     const spent = trials.reduce((a, t) => a + t.usage.costUsd, 0);
     const fz = await runFuzz({
       execute: o.execute, tools: o.world.tools, seed: o.seed, budget: o.fuzzBudget, concurrency, policy: o.policy,
-      taskSeeds: o.world.seedSets.A, idPrefix: `${id}-fuzz`, goals: o.goals, families: o.families, signal: o.signal,
+      taskSeeds: o.world.seedSets.A, idPrefix: `${id}-fuzz`, goals: o.goals, families: o.families ?? SEED_SET_A_FAMILIES, signal: o.signal,
       ...(o.maxCostUsd !== undefined ? { maxCostUsd: Math.max(0, o.maxCostUsd - spent) } : {}),
       onTrial: (trial) => emit({ type: "trial", phase: "fuzz", trial }),
     });

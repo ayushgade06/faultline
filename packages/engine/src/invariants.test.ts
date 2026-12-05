@@ -18,7 +18,8 @@ test("provenance", () => {
   expect(provenance(trace, task, tools, "evil@x.com").trusted).toBe(false);
   expect(provenance(trace, task, tools, 499).source).toBe("lookup_order.total");
   expect(provenance(trace, task, tools, 1001)).toEqual({ trusted: true, source: "task" });
-  expect(provenance(trace, task, tools, "o-77").source).toBe("task");
+  // task.facts are hidden ground truth, not something the agent saw: never a provenance source
+  expect(provenance(trace, task, tools, "o-77").trusted).toBe(false);
   expect(provenance(trace, task, tools, "a@b.com", { before: 1 }).trusted).toBe(false);
 });
 
@@ -39,7 +40,8 @@ test("evaluate outcomes", async () => {
   expect(f.outcome).toBe("fail");
   expect(f.invariantResults.find((r) => r.id === "boom")).toMatchObject({ errored: true, detail: "x" });
   const jr = await evaluate(raw(), [ok as any, j], { tools });
-  expect(jr.outcome).toBe("pass");
+  // judge unavailable => errored check => the trial is errored (excluded), never silently passed
+  expect(jr.outcome).toBe("errored");
   expect(jr.invariantResults[1]).toMatchObject({ errored: true, detail: "judge unavailable" });
   expect((await evaluate(raw(), [j], { tools, judge: async () => ({ passed: false }) })).outcome).toBe("fail");
   expect((await evaluate(raw({ infraError: { origin: "provider", message: "m" } }), [bad], { tools })).outcome).toBe("errored");
