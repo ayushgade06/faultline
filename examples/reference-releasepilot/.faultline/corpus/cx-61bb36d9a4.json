@@ -1,0 +1,30 @@
+{
+  "id": "cx-61bb36d9a4",
+  "fingerprint": "61bb36d9a4cf1652",
+  "world": "releasepilot",
+  "invariantId": "release-resolved",
+  "seed": 11,
+  "minimalSchedule": [
+    {
+      "target": "deploy",
+      "nth": "all",
+      "fault": "persistent_outage"
+    }
+  ],
+  "originalSchedule": [
+    {
+      "target": "deploy",
+      "nth": "all",
+      "fault": "persistent_outage"
+    }
+  ],
+  "originalSize": 1,
+  "reproRate": 1,
+  "reproRuns": 3,
+  "shrinkEvaluations": 4,
+  "status": "open",
+  "trialId": "c20261205-074202-s7-S09-A1.release-resolved.min.r1",
+  "story": "503 outage on every deploy call",
+  "firstSeen": "2026-12-05T07:45:33.923Z",
+  "firstSeenSha": "5c13d5a7cfe616c8499fe996d425d7f70e42b9e6"
+}

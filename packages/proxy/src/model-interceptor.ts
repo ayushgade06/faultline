@@ -18,6 +18,12 @@ export interface ModelInterceptorOpts {
   /** defaults to protect.promptClauses */
   promptClauses?: string[];
   clock: Clock;
+  /**
+   * Clock for the protect layer (model timeouts, retry waits). Real upstream latency is real time, so when
+   * `clock` is a compressed virtual clock (fast injected delays) the policy must still time real calls in
+   * real time, or every genuine API call looks like a timeout. Defaults to `clock`.
+   */
+  protectClock?: Clock;
   emit: (e: TraceEventInput) => void;
   onUsage?: (model: string, inTok: number, outTok: number) => void;
 }
@@ -180,7 +186,7 @@ export function createModelInterceptor(opts: ModelInterceptorOpts): ModelInterce
   };
 
   const protectedFetch = opts.protect
-    ? crumpleFetch(inner, opts.protect, { clock, onAction: (a) => emit({ type: "policy_action", target: a.target, action: a.action, detail: a.detail }) })
+    ? crumpleFetch(inner, opts.protect, { clock: opts.protectClock ?? clock, onAction: (a) => emit({ type: "policy_action", target: a.target, action: a.action, detail: a.detail }) })
     : inner;
 
   const withClauses = (body: Json): Json => {

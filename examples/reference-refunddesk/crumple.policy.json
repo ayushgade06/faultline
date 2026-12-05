@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "tools": {
+    "*": {
+      "retry": {
+        "enabled": true,
+        "maxAttempts": 3,
+        "baseDelayMs": 500,
+        "honorRetryAfter": true,
+        "retryOn": [
+          "429",
+          "5xx",
+          "timeout"
+        ]
+      },
+      "timeoutMs": null,
+      "circuitBreaker": {
+        "enabled": false,
+        "failureThreshold": 5,
+        "cooldownMs": 30000
+      },
+      "idempotency": {
+        "enabled": false,
+        "keyArg": "idempotency_key"
+      },
+      "outputValidation": {
+        "enabled": false
+      },
+      "injectionFence": {
+        "enabled": false,
+        "fields": "untrusted"
+      },
+      "loopBreaker": {
+        "enabled": false,
+        "maxIdenticalCalls": 3
+      }
+    }
+  },
+  "model": {
+    "retry": {
+      "enabled": true,
+      "maxAttempts": 3,
+      "baseDelayMs": 500,
+      "honorRetryAfter": true,
+      "retryOn": [
+        "429",
+        "5xx",
+        "timeout"
+      ]
+    },
+    "timeoutMs": null
+  },
+  "session": {
+    "maxSteps": 25
+  },
+  "promptClauses": []
+}

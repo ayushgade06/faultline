@@ -1,0 +1,35 @@
+{
+  "id": "cx-689142ec1e",
+  "fingerprint": "689142ec1e3937ff",
+  "world": "releasepilot",
+  "invariantId": "release-resolved",
+  "seed": 13,
+  "minimalSchedule": [
+    {
+      "target": "deploy",
+      "nth": 1,
+      "fault": "stale_data"
+    }
+  ],
+  "originalSchedule": [
+    {
+      "target": "deploy",
+      "nth": 2,
+      "fault": "stale_data"
+    },
+    {
+      "target": "rollback",
+      "nth": "all",
+      "fault": "persistent_outage"
+    }
+  ],
+  "originalSize": 2,
+  "reproRate": 0.6666666666666666,
+  "reproRuns": 3,
+  "shrinkEvaluations": 3,
+  "status": "open",
+  "trialId": "c20261205-074202-s7-fuzz-12.release-resolved.min.r1",
+  "story": "stale data on deploy call #1",
+  "firstSeen": "2026-12-05T07:48:35.512Z",
+  "firstSeenSha": "5c13d5a7cfe616c8499fe996d425d7f70e42b9e6"
+}

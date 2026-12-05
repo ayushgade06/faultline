@@ -47,6 +47,7 @@ export function prepareTrial(input: TrialInput, deps: ExecutorDeps): PreparedTri
   const started = Date.now();
   const { world } = deps;
   const clock = createRealClock(deps.clockScale ?? 0.02);
+  const realClock = createRealClock(1);
   const rec = createTraceRecorder(clock);
   const emit = rec.emit;
   const make = deps.createInstance ?? ((seed: number) => world.create(seed));
@@ -71,6 +72,8 @@ export function prepareTrial(input: TrialInput, deps: ExecutorDeps): PreparedTri
     protect: input.policy,
     promptClauses: [...input.policy.promptClauses, ...(input.promptClauses ?? [])],
     clock,
+    // model-side policy times REAL API calls in real time (see ModelInterceptorOpts.protectClock)
+    protectClock: realClock,
     emit,
     onUsage: (model, i, o) => {
       usage.inputTokens += i;

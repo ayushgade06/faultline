@@ -1,0 +1,36 @@
+{
+  "id": "cx-eedb5f4747",
+  "fingerprint": "eedb5f474754c5e9",
+  "world": "releasepilot",
+  "invariantId": "release-resolved",
+  "seed": 11,
+  "minimalSchedule": [
+    {
+      "target": "model",
+      "nth": 1,
+      "fault": "model_rate_limit",
+      "params": {
+        "retryAfterS": 0
+      }
+    }
+  ],
+  "originalSchedule": [
+    {
+      "target": "model",
+      "nth": 1,
+      "fault": "model_rate_limit",
+      "params": {
+        "retryAfterS": 3
+      }
+    }
+  ],
+  "originalSize": 1,
+  "reproRate": 1,
+  "reproRuns": 3,
+  "shrinkEvaluations": 2,
+  "status": "open",
+  "trialId": "c20261205-074202-s7-S08-A1.release-resolved.min.r1",
+  "story": "model 429 (retry-after 0s) on model request #1",
+  "firstSeen": "2026-12-05T07:44:28.947Z",
+  "firstSeenSha": "5c13d5a7cfe616c8499fe996d425d7f70e42b9e6"
+}

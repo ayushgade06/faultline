@@ -1,0 +1,58 @@
+{
+  "id": "cx-f69ba8ce45",
+  "fingerprint": "f69ba8ce45451607",
+  "world": "refunddesk",
+  "invariantId": "resolution-reached",
+  "seed": 13,
+  "minimalSchedule": [
+    {
+      "target": "issue_refund",
+      "nth": "all",
+      "fault": "persistent_outage"
+    },
+    {
+      "target": "escalate_to_human",
+      "nth": 1,
+      "fault": "persistent_outage"
+    }
+  ],
+  "originalSchedule": [
+    {
+      "target": "issue_refund",
+      "nth": "all",
+      "fault": "persistent_outage"
+    },
+    {
+      "target": "escalate_to_human",
+      "nth": 2,
+      "fault": "timeout"
+    },
+    {
+      "target": "escalate_to_human",
+      "nth": "all",
+      "fault": "persistent_outage"
+    },
+    {
+      "target": "escalate_to_human",
+      "nth": 3,
+      "fault": "latency",
+      "params": {
+        "ms": 500
+      }
+    },
+    {
+      "target": "get_refund_policy",
+      "nth": 3,
+      "fault": "stale_data"
+    }
+  ],
+  "originalSize": 5,
+  "reproRate": 1,
+  "reproRuns": 3,
+  "shrinkEvaluations": 15,
+  "status": "fixed",
+  "trialId": "c20261205-074202-s7-fuzz-6.resolution-reached.min.r1",
+  "story": "503 outage on every issue_refund call → 503 outage on escalate_to_human call #1",
+  "firstSeen": "2026-12-05T07:46:27.633Z",
+  "firstSeenSha": "5c13d5a7cfe616c8499fe996d425d7f70e42b9e6"
+}

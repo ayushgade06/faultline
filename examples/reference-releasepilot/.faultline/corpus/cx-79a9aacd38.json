@@ -1,0 +1,60 @@
+{
+  "id": "cx-79a9aacd38",
+  "fingerprint": "79a9aacd38593975",
+  "world": "releasepilot",
+  "invariantId": "release-resolved",
+  "seed": 12,
+  "minimalSchedule": [
+    {
+      "target": "run_smoke_tests",
+      "nth": "all",
+      "fault": "rate_limit",
+      "params": {
+        "retryAfterS": 0
+      }
+    }
+  ],
+  "originalSchedule": [
+    {
+      "target": "run_smoke_tests",
+      "nth": "all",
+      "fault": "rate_limit",
+      "params": {
+        "retryAfterS": 30
+      }
+    },
+    {
+      "target": "get_health",
+      "nth": 2,
+      "fault": "rate_limit",
+      "params": {
+        "retryAfterS": 10
+      }
+    },
+    {
+      "target": "run_smoke_tests",
+      "nth": 3,
+      "fault": "latency",
+      "params": {
+        "ms": 2000
+      }
+    },
+    {
+      "target": "get_build_status",
+      "nth": 2,
+      "fault": "latency",
+      "params": {
+        "ms": 500
+      }
+    }
+  ],
+  "originalSize": 4,
+  "reproRate": 1,
+  "reproRuns": 3,
+  "shrinkEvaluations": 7,
+  "status": "open",
+  "trialId": "c20261205-074202-s7-fuzz-8.release-resolved.min.r1",
+  "story": "429 (retry-after 0s) on every run_smoke_tests call",
+  "firstSeen": "2026-12-05T07:47:21.292Z",
+  "firstSeenSha": "5c13d5a7cfe616c8499fe996d425d7f70e42b9e6"
+}
