@@ -1,0 +1,14 @@
+(raw builder notes — fold into METHODOLOGY.md)
+- Statistics: pass rate over non-errored trials; Wilson 95% CI; pass^k = all non-errored trials passed; category = mean scenario passRate (scenarios with >=1 non-errored); overall = CATEGORY_WEIGHTS weighted mean renormalized over present categories, control weight 0; valid iff control passRate >= 0.5 with >=1 non-errored; latency nearest-rank p50/p95; cache hit rate = Σreplayed/Σsteps.
+- sample contract: suite replica i => sample i; fuzz => sample 0; confirm run i => sample i (run 1 prefix-replays the original fuzz trial; runs 2..k independent); shrink + harden replays via confirm.
+- Confirmation: keep a violation iff the same invariant fails (not errored) in >=2/3 runs; else Flake. Early exit while shrinking; final minimal schedule always gets a full k-run confirmation (honest repro rate).
+- ddmin (Zeller & Hildebrandt 2002): n chunks; try subsets (success => n=2), then complements (success => n=max(n-1,2); skipped at n=2); else double n up to |c|; stop at n=|c| => 1-minimal. Memoized by scheduleHash; evaluations exclude memo hits; maxEvaluations exhausted => oneMinimal:false. Empty schedule tested first.
+- Param minimization after ddmin, greedy per event: nth toward 1 ("all" tries 1,2,3); retryAfterS/ms try 0,1,floor(v/2); injection payload ddmin over sentence then word chunks. Every candidate judged by confirmation.
+- Fingerprint: sha256(world, invariant, sorted set of target#nth:fault); ignores payload text, params, order.
+- Corpus: fixed after >=3/3 clean passes; fixed->regressed on any violation; inconclusive keeps status.
+- Fuzz: 40% random / 40% coverage-guided mutation / 20% targeted side-effect (commit_then_error|timeout). Coverage = tool-call 2/3-grams with start/end markers, policy actions, error codes, faults fired, violated invariants. Generator skips no-op faults (commit_then_error on read tools, injection without untrusted field, drift without output schema). Windows of 8 from one seeded RNG, folded back in generation order => schedule sequence depends only on seed + results, not timing/concurrency.
+- Harden gate: every targeted CX (open|regressed) passes >=2/3 non-errored replays; scoreB >= baselineB + delta(5); no scenario drops > 0.34 (all-errored counts as regression); control passes (part of B suite). Each iteration applies a full proposal to the baseline. Clauses <=8 x <=300 chars, dedup.
+- Measured in unit tests (scripted agent): 12-event schedule shrunk to exactly {e3,e7} in 21 candidate evaluations / 45 executor runs. Planted bug found at fuzz trial 10/40 (seed 1).
+- Ceilings: maxCostUsd checked per window of 8; fuzz concurrency capped at 8.
+- Proxy overhead (localhost fake upstream, 50 warm + 50 timed sequential, median): 1.2 / 2.2 / 2.5 ms over three runs.
+- Twins live synthesis (todo service, 30 recordings, 70/30 ordered split): Opus twin 9/9 held-out (100%) on first iteration.

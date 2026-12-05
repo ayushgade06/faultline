@@ -154,6 +154,12 @@ export interface InvariantContext<S = unknown> {
   trace: TraceView;
   finalText: string;
   tools: ToolDef[];
+  /**
+   * Value-level provenance: is `value` traceable to the user task or to a TRUSTED field of a tool
+   * result observed before trace seq `before`? Fields marked `x-faultline-trust: "untrusted"` in a
+   * tool outputSchema (e.g. free-text order notes) never count as trusted sources.
+   */
+  provenance(value: unknown, opts?: { before?: number }): { trusted: boolean; source?: string };
 }
 
 export interface InvariantVerdict {
@@ -166,6 +172,8 @@ export interface Invariant<S = unknown> {
   description: string;
   category: Category;
   kind: "state" | "trace" | "provenance" | "judge";
+  /** judge invariants only: the rubric given to the Judge model (check() is not called for judge invariants) */
+  rubric?: string;
   check(ctx: InvariantContext<S>): InvariantVerdict | boolean | Promise<InvariantVerdict | boolean>;
 }
 
@@ -198,6 +206,13 @@ export interface TrialInput {
   seed: number;
   schedule: Schedule;
   policy: CrumplePolicy;
+  /**
+   * Independent replay stream index. Trials with the same sample index share a replay cache, so a
+   * re-run of the same seed+schedule with the same sample is deterministic (prefix replay), while
+   * different samples are statistically independent draws. Suite: replica index 0..k-1.
+   * Confirm/shrink: run index 0..k-1 (sample 0 reproduces the original violating trial). Default 0.
+   */
+  sample?: number;
   /** extra system-prompt rules injected during hardening verification */
   promptClauses?: string[];
 }
