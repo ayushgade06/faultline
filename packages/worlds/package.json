@@ -1,0 +1,9 @@
+{
+  "name": "@faultline/worlds",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": { "@faultline/engine": "workspace:*" }
+}

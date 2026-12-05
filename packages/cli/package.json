@@ -1,0 +1,9 @@
+{
+  "name": "@faultline/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": { "@faultline/engine": "workspace:*", "@faultline/crumple": "workspace:*", "@faultline/worlds": "workspace:*", "@faultline/proxy": "workspace:*", "@faultline/harness": "workspace:*", "@faultline/ai": "workspace:*", "@faultline/twins": "workspace:*", "commander": "*", "yaml": "*" }
+}
