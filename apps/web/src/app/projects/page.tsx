@@ -7,6 +7,10 @@ import { Container, PageHeader, PageSkeleton, EmptyState, Panel, Stars } from "@
 import { ErrorState } from "@/components/error-state";
 import { CopyCommand } from "@/components/copy-button";
 import { worldName, when } from "@/lib/format";
+import { authEnabled } from "@/env";
+import { currentUser, signIn, signOut } from "@/auth";
+import { myProjects } from "@/lib/projects";
+import { ProjectManager } from "./manage";
 
 export const metadata: Metadata = { title: "Projects" };
 
@@ -24,14 +28,36 @@ export default function Page() {
 
 async function Body() {
   await connection();
-  let projects, campaigns;
+  let projects, campaigns, user, mine;
   try {
-    [projects, campaigns] = await Promise.all([listProjects(), listCampaigns({ limit: 30 })]);
+    [projects, campaigns, user] = await Promise.all([listProjects(), listCampaigns({ limit: 30 }), currentUser()]);
+    mine = user ? await myProjects(user.id) : [];
   } catch (e) {
     return <ErrorState error={e} retryHref="/projects" />;
   }
   return (
     <div className="grid gap-4 lg:grid-cols-12">
+      <Panel title="Account" id="account" className="lg:col-span-12">
+        {!authEnabled ? (
+          <div className="space-y-2 p-4 text-sm text-muted">
+            <p>GitHub sign-in is not enabled on this deployment, so projects and API tokens cannot be created here. Hosted demo runs still work anonymously, with stricter daily caps.</p>
+            <p>To enable it, set <code className="font-mono text-fg">AUTH_SECRET</code>, <code className="font-mono text-fg">AUTH_GITHUB_ID</code> and <code className="font-mono text-fg">AUTH_GITHUB_SECRET</code> (a GitHub OAuth app with callback <code className="font-mono text-fg">/api/auth/callback/github</code>) and redeploy.</p>
+          </div>
+        ) : !user ? (
+          <form className="p-4" action={async () => { "use server"; await signIn?.("github", { redirectTo: "/projects" }); }}>
+            <button className="rounded-chip bg-hazard px-3 py-1.5 text-sm font-medium text-ink">Sign in with GitHub</button>
+            <span className="ml-3 text-sm text-muted">to create projects and upload tokens.</span>
+          </form>
+        ) : (
+          <div>
+            <form className="flex items-center justify-between border-b border-line px-4 py-2 text-sm" action={async () => { "use server"; await signOut?.({ redirectTo: "/projects" }); }}>
+              <span>Signed in as <span className="font-mono">{user.login}</span></span>
+              <button className="text-muted hover:text-fg">Sign out</button>
+            </form>
+            <ProjectManager projects={mine ?? []} />
+          </div>
+        )}
+      </Panel>
       <Panel title="Projects" id="projects" className="lg:col-span-4">
         {projects.length ? (
           <ul>

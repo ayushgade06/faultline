@@ -13,9 +13,9 @@ Source of truth: `HACKATHON_PROJECT_PLAN.md` (sections 14–19). This file track
 | M5 CLI + ReleasePilot | in progress (world) | |
 | M6 Fuzzer + shrinker + corpus | in progress | |
 | M7 Hardening + gateway | todo | |
-| M8 Web foundation | in progress | apps/web scaffold, Drizzle schema, migration `0000_init` applied to Neon, typed read queries, Zod env. Auth, tokens, ingestion API todo |
+| M8 Web foundation | done (undeployed) | scaffold, schema, queries, writers (`db/writes.ts`), ingestion API `/api/v1/*`, token hashing, Auth.js GitHub (off unless configured), rate limits |
 | M9 Dashboard UI | in progress | All pages built and data-driven with loading, empty and error states. Playwright journey spec waits for real campaign data |
-| M10 Hosted demo | todo | |
+| M10 Hosted demo | in progress | Runner, caps, harden, health done and verified live (see Hosted runner). Not deployed |
 | M11 Tool twins | todo | |
 | M12 GitHub Action | todo | |
 | M13 Leaderboard + field study | todo | |
@@ -39,10 +39,31 @@ Source of truth: `HACKATHON_PROJECT_PLAN.md` (sections 14–19). This file track
 - The root `.env` DATABASE_URL contains `&`, so shell `source` cuts it short. Use `pnpm --filter @faultline/web dev:local` or `db:migrate` instead: `scripts/with-env.mjs` loads it with `process.loadEnvFile`.
 - Under PPR, `notFound()` inside a streamed Suspense boundary renders the 404 UI but returns HTTP 200. The API routes return real 404s.
 
+## Hosted runner (durable execution decision)
+- **Chosen: `after()` in the route handler + DB as the source of truth, with a stale-run reaper. Not Vercel Workflow.** Reason: `runCampaign` and `harden` are single in-memory async functions (replay caches, fuzz corpus, shrink state). One Workflow step per batch of <=6 trials would mean rewriting the engine to be resumable between batches and serialising that state, which is more risk than the remaining time allows. Wrapping the whole campaign in one step adds no durability, since a step has the same duration limit. The `workflow` SDK is also not installed here and needs a `withWorkflow` Next plugin on top of Cache Components.
+- How it works: POST /api/hosted/campaigns inserts the campaign (`queued`) and a `hosted_runs` row, answers 201, and `after()` runs the engine in the same function (maxDuration 300 s, a literal in the route and in vercel.json). Every trial, phase change, counterexample and the suite scorecard is written to Postgres as it happens (serial queue), so the UI polls GET /api/campaigns/:id and progress is whatever the DB says. A 235 s deadline aborts fuzz/shrink via the engine's AbortSignal so the scorecard is still written.
+- Failure handling: a function killed by a deploy, crash or the platform limit leaves the row `running`. GET /api/campaigns/:id marks hosted runs older than 330 s as `failed` ("runner stopped", partial trials kept), and does the same for hardenings. Truthful, not resumable.
+- Measured: RefundDesk, Haiku, k=1, fuzz 6 took 3m41s end to end, so the full hosted size (k=2, fuzz 40) will likely exceed 300 s. See Known issues.
+- Revisit Workflow only if runs must survive function death; `db/writes.ts` already has the per-event granularity a step-based port would need.
+
+## Backend decisions
+- Counterexample row ids are `<project-or-campaign-id[0..8]>-<engine id>` so the same bug in two campaigns or projects cannot collide on the primary key. The unique (project_id, fingerprint) upsert keeps one row per bug per project (it stays attached to the campaign that found it first).
+- Visibility: hosted campaigns and public projects are readable by anyone, private projects only by their owner. Enforced inside `db/queries.ts` (every read), not in pages.
+- Caps: anonymous 2 hosted campaigns per UTC day per sha256(ip+salt), signed in 10, global `HOSTED_DAILY_BUDGET_USD` (default 5) summed from `hosted_runs.cost_usd` (in-flight runs count as $0.50). Hardening checks only the global budget and is limited to one per campaign. The 429 body carries `fallbackCampaignId` (FEATURED_CAMPAIGN_ID or newest featured=true).
+- Ingestion rate limits are per-instance memory buckets (IP 300/min, token 120/min): a soft limit on serverless.
+- Fuzz-chart coverage is only computed for the first fuzz batch of a CLI upload; later batches store null.
+- Hosted hardening uses k=2 and at most 2 iterations. Verification trials are not stored as campaign trials (they would pollute the suite grid); only iterations and before/after are persisted.
+
 ## Measured numbers
-(none yet — every number here must cite a persisted campaign/trial ID)
+- Hosted RefundDesk/Haiku k=1 fuzz 6: campaign e0fe47f9-c8a4-4714-8883-06d3ba619d5c, 70 trials, score 95 (control failed, so marked invalid), 3 counterexamples, cost $0.469 incl. Judge, 3m41s. Hardening 6b900913-8bef-4707-8946-b89bd33506f3: rejected after 2 iterations (held-out 73 -> 50, 1/3 counterexamples fixed), about $0.67.
+- CLI `faultline test --upload` (k=1, fuzz 6, in-process) to project faultline-dev: campaign e4b9f2bd-1b56-4642-b987-cf89a52381af, 66 trials, score 77, 4 counterexamples.
 
 ## Known issues
+- Hosted default size (k=2, fuzz 40) probably needs more than 300 s; untested at that size. Set maxDuration 800 on Pro or lower the defaults.
+- Control scenario S00 failed in the hosted run (marks the campaign invalid) while the CLI run's control passed. Check whether the in-process agent needs 429 handling under the baseline policy.
+- The UI "Reproduce locally" command shows the prefixed counterexample id, which the CLI does not know. Strip the prefix in the UI or store the engine id in a column.
+- CLI upload sends `costUsd` without Judge cost ($0.02 recorded vs $0.47 spent).
+- GitHub OAuth sign-in is built but unexercised (no credentials).
 
 ## Review fixes (docs-builder cross-check of code vs plan, 5 Dec)
 Fixed: (1) Crumple budget refusals were classified as provider errors (harness/trial.ts); (2) a judge outage made trials *pass* — now an errored check makes the trial `errored` (excluded), a real violation still wins; (3) gateway model step/token budgets were process-wide — now scoped per `x-faultline-session` header (else per request); (5) `stale_data` description corrected (shadow world at initial state); (7) fuzzer now uses only seed-set-A injection families by default (no held-out leakage); (14) provenance no longer treats hidden `task.facts` as a trusted source.

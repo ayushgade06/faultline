@@ -16,7 +16,7 @@ const MODELS = [
 ];
 const BUDGETS = [20, 40, 80];
 
-type Failure = { kind: "capped" | "unavailable" | "error"; message: string };
+type Failure = { kind: "capped" | "unavailable" | "error"; message: string; fallbackCampaignId?: string | null };
 
 export function DemoLauncher() {
   const router = useRouter();
@@ -43,7 +43,7 @@ export function DemoLauncher() {
         return;
       }
       const msg: string = body?.error?.message ?? `The server answered ${res.status}.`;
-      if (res.status === 429) setFailure({ kind: "capped", message: msg });
+      if (res.status === 429) setFailure({ kind: "capped", message: msg, fallbackCampaignId: body?.error?.fallbackCampaignId });
       else if (res.status === 404 || res.status === 405 || res.status === 501) setFailure({ kind: "unavailable", message: "Hosted runs are not enabled on this deployment yet." });
       else setFailure({ kind: "error", message: msg });
     } catch {
@@ -103,7 +103,7 @@ export function DemoLauncher() {
               <p className="mt-1.5 text-muted">{failure.message}</p>
               {failure.kind !== "error" && (
                 <p className="mt-2 text-muted">
-                  You can still look at the most recent real campaign on the <Link href="/" className="text-fg underline underline-offset-4">home page</Link>, or run Faultline locally from the <Link href="/docs" className="text-fg underline underline-offset-4">docs</Link>.
+                  You can still look at the {failure.fallbackCampaignId ? <><Link href={`/campaigns/${failure.fallbackCampaignId}`} className="text-fg underline underline-offset-4">featured campaign</Link> (a real run from earlier, labelled with its own timestamp)</> : <>most recent real campaign on the <Link href="/" className="text-fg underline underline-offset-4">home page</Link></>}, or run Faultline locally from the <Link href="/docs" className="text-fg underline underline-offset-4">docs</Link>.
                 </p>
               )}
             </div>

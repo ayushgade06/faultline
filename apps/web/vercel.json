@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/hosted/campaigns/route.ts": { "maxDuration": 300 },
+    "src/app/api/campaigns/[id]/harden/route.ts": { "maxDuration": 300 }
+  }
+}

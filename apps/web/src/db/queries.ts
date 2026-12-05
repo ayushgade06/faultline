@@ -2,6 +2,7 @@
 // (dates as ISO strings) so the same shape travels through RSC props and /api responses.
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "./index";
+import { currentUser } from "@/auth";
 import {
   campaigns, trials, counterexamples, hardenings, leaderboardEntries, projects, twins,
   type CampaignRow, type CounterexampleRow, type HardeningRow, type TrialRow,
@@ -9,6 +10,18 @@ import {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (s: string) => UUID.test(s);
+
+// Visibility: hosted/anonymous campaigns (no project) and public projects are readable by everyone; a private
+// project's data only by its owner. Every read below goes through these two helpers.
+const viewerId = async () => (await currentUser())?.id ?? null;
+async function canView(projectId: string | null): Promise<boolean> {
+  if (!projectId) return true;
+  const [p] = await getDb().select({ public: projects.public, ownerId: projects.ownerId }).from(projects).where(eq(projects.id, projectId)).limit(1);
+  if (!p) return false;
+  return p.public || (p.ownerId !== null && p.ownerId === (await viewerId()));
+}
+const visibleCampaigns = (viewer: string | null) =>
+  sql`(${campaigns.projectId} is null or exists (select 1 from "projects" p where p."id" = ${campaigns.projectId} and (p."public" or p."owner_id" = ${viewer})))`;
 
 type Iso<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K] };
 function iso<T extends object>(row: T): Iso<T> {
@@ -53,7 +66,7 @@ export async function getCampaign(id: string): Promise<CampaignDetail | null> {
   if (!isUuid(id)) return null;
   const db = getDb();
   const [c] = await db.select().from(campaigns).where(eq(campaigns.id, id)).limit(1);
-  if (!c) return null;
+  if (!c || !(await canView(c.projectId))) return null;
   const [ts, cxs, hs] = await Promise.all([
     db.select(trialSummaryCols).from(trials).where(eq(trials.campaignId, id)).orderBy(asc(trials.ordinal)),
     db.select(cxSummaryCols).from(counterexamples).where(eq(counterexamples.campaignId, id))
@@ -72,13 +85,14 @@ export interface CampaignListItem {
 
 export async function listCampaigns(opts: { limit?: number; projectId?: string } = {}): Promise<CampaignListItem[]> {
   const db = getDb();
+  const viewer = await viewerId();
   const rows = await db.select({
     id: campaigns.id, world: campaigns.world, model: campaigns.model, source: campaigns.source,
     status: campaigns.status, score: campaigns.score, stars: campaigns.stars, valid: campaigns.valid,
     label: campaigns.label, branch: campaigns.branch, createdAt: campaigns.createdAt,
     counterexamples: sql<number>`(select count(*)::int from "counterexamples" where "counterexamples"."campaign_id" = "campaigns"."id")`,
   }).from(campaigns)
-    .where(opts.projectId ? eq(campaigns.projectId, opts.projectId) : undefined)
+    .where(and(visibleCampaigns(viewer), opts.projectId ? eq(campaigns.projectId, opts.projectId) : undefined))
     .orderBy(desc(campaigns.createdAt)).limit(opts.limit ?? 50);
   return rows.map(iso);
 }
@@ -98,7 +112,7 @@ export interface CounterexampleDetail {
 export async function getCounterexample(id: string): Promise<CounterexampleDetail | null> {
   const db = getDb();
   const [cx] = await db.select().from(counterexamples).where(eq(counterexamples.id, id)).limit(1);
-  if (!cx) return null;
+  if (!cx || !(await canView(cx.projectId))) return null;
   const [[c], tr, ctl] = await Promise.all([
     db.select({ id: campaigns.id, world: campaigns.world, model: campaigns.model, createdAt: campaigns.createdAt, label: campaigns.label })
       .from(campaigns).where(eq(campaigns.id, cx.campaignId)).limit(1),
@@ -134,6 +148,8 @@ export async function getTrialTrace(id: string) {
 export async function getHardening(campaignId: string): Promise<HardeningDTO | null> {
   if (!isUuid(campaignId)) return null;
   const db = getDb();
+  const [own] = await db.select({ projectId: campaigns.projectId }).from(campaigns).where(eq(campaigns.id, campaignId)).limit(1);
+  if (!own || !(await canView(own.projectId))) return null;
   const [h] = await db.select().from(hardenings).where(eq(hardenings.campaignId, campaignId))
     .orderBy(desc(hardenings.createdAt)).limit(1);
   return h ? iso(h) : null;
@@ -165,11 +181,12 @@ export async function getFeaturedCampaign(featuredId?: string) {
 
 export async function listProjects() {
   const db = getDb();
+  const viewer = await viewerId();
   const rows = await db.select({
     id: projects.id, name: projects.name, slug: projects.slug, public: projects.public, createdAt: projects.createdAt,
     campaigns: sql<number>`(select count(*)::int from "campaigns" where "campaigns"."project_id" = "projects"."id")`,
     lastRun: sql<string | null>`(select max("campaigns"."created_at")::text from "campaigns" where "campaigns"."project_id" = "projects"."id")`,
-  }).from(projects).orderBy(desc(projects.createdAt));
+  }).from(projects).where(sql`(${projects.public} or ${projects.ownerId} = ${viewer})`).orderBy(desc(projects.createdAt));
   return rows.map(iso);
 }
 
