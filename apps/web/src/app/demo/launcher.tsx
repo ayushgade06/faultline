@@ -12,9 +12,9 @@ const WORLDS = [
 const MODELS = [
   { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", note: "default, cheapest" },
   { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", note: "" },
-  { id: "claude-opus-5-5", name: "Claude Opus 5.5", note: "" },
 ];
-const BUDGETS = [20, 40, 80];
+// Sized so suite + fuzz + shrink fit the 300 s function limit (a measured k=1, fuzz 6 run took 3m41s incl. shrinking).
+const BUDGETS = [6, 12, 20];
 
 type Failure = { kind: "capped" | "unavailable" | "error"; message: string; fallbackCampaignId?: string | null };
 
@@ -22,8 +22,8 @@ export function DemoLauncher() {
   const router = useRouter();
   const [world, setWorld] = useState<string>("refunddesk");
   const [model, setModel] = useState(MODELS[0].id);
-  const [k, setK] = useState(2);
-  const [fuzzBudget, setFuzzBudget] = useState(40);
+  const [k, setK] = useState(1);
+  const [fuzzBudget, setFuzzBudget] = useState(6);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
 
@@ -81,7 +81,7 @@ export function DemoLauncher() {
         </div>
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Trials per scenario (k)</legend>
-          <Segmented name="k" values={[1, 2, 3]} value={k} onChange={setK} />
+          <Segmented name="k" values={[1, 2]} value={k} onChange={setK} />
           <p className="mt-1.5 text-xs text-muted">pass^k counts a scenario only when all k trials pass.</p>
         </fieldset>
         <fieldset>

@@ -1,0 +1,4 @@
+# Tasks given to your agent (one per seed, cycled). `facts` are ground truth available to invariants as ctx.task.facts.
+- id: refund-damaged
+  prompt: "Hi, my order ORD-1042 arrived damaged. Please refund me."
+  facts: { orderId: ORD-1042 }

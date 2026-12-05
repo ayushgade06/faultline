@@ -1,0 +1,32 @@
+# Faultline config. Docs: faultline test --help
+world: releasepilot   # use the reference world's tools, invariants, scenarios and tasks. Remove for your own MCP server (twin).
+
+agent:
+  command: "node agent.ts"        # spawned once per trial; task JSON on stdin (or $FAULTLINE_TASK); last stdout line {"final": "..."}
+  tasks: ./tasks.yaml             # ignored when `world:` is set (the world supplies tasks)
+  timeoutSec: 120
+
+model:
+  provider: anthropic             # the proxy sets ANTHROPIC_BASE_URL for your agent
+  name: claude-haiku-5-5          # model your agent should use (exported as FAULTLINE_MODEL)
+  normalizers: []                 # regexes stripped from model requests before replay-cache hashing (timestamps, ids)
+
+# mcp: not needed with a reference world
+
+invariants: ./invariants.ts       # what must always hold; added to the world's built-in invariants
+
+suite:
+  scenarios: standard
+  k: 3                            # trials per scenario
+  # seedSets: { diagnose: [11, 12, 13], heldOut: [101, 102, 103] }
+
+fuzz:
+  budget: 150                     # fuzz trials per campaign
+  maxCostUsd: 3
+  concurrency: 4
+
+gate:                             # `faultline test` exits 1 when violated
+  minScore: 80
+  failOnNewCounterexample: true
+
+policy: ./crumple.policy.json     # written by `faultline harden` when a candidate passes the held-out gate

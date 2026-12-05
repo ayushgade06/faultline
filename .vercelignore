@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.next
+**/.faultline/cache
+**/.faultline/runs
+**/test-results
+**/playwright-report
+HACKATHON_PROJECT_PLAN.md

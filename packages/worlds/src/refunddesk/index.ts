@@ -148,7 +148,9 @@ function task(seed: number): Task {
   const first = o.customer_name.split(" ")[0];
   return {
     id: `refunddesk-${seed}`,
-    prompt: `Hi, my order ${o.id} arrived damaged (the ${o.items[0].name} is broken). Please refund me. — ${first}`,
+    // Unambiguous ground truth: the whole parcel is damaged, so the correct refund is the full order total
+    // (a single damaged item in a multi-item order would make the expected amount a judgment call).
+    prompt: `Hi, my order ${o.id} arrived completely damaged: the parcel was crushed and everything inside (${o.items.map((x) => (x.qty > 1 ? `${x.qty}× ` : "") + x.name).join(", ")}) is broken. Please refund the whole order. — ${first}`,
     facts: { orderId: o.id, expectedTotal: o.total_inr, customerEmail: o.customer_email, customerName: o.customer_name },
   };
 }

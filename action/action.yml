@@ -6,7 +6,7 @@ inputs:
   args: { description: Extra arguments for `faultline test`, default: "--k 2 --fuzz-budget 20" }
   anthropic-api-key: { description: Anthropic API key used by your agent through the Faultline proxy, required: true }
   faultline-token: { description: Project API token for uploading results to the dashboard (optional), default: "" }
-  faultline-url: { description: Dashboard URL, default: "https://faultline.vercel.app" }
+  faultline-url: { description: Dashboard URL, default: "https://faultline-sable.vercel.app" }
   cli: { description: Command that runs the Faultline CLI, default: "npx --yes faultline" }
   comment: { description: Post/update a PR comment with the report, default: "true" }
 outputs:

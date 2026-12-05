@@ -1,0 +1,4 @@
+runs/
+cache/
+recordings/
+# corpus/ is meant to be committed: it is your regression suite of minimal counterexamples

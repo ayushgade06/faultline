@@ -14,8 +14,9 @@ export const MAX_RUN_USD = 1.5;
 export const HostedRequestSchema = z.object({
   world: z.enum(HOSTED_WORLDS),
   model: z.enum(HOSTED_MODELS).default("claude-haiku-5-5"),
-  k: z.number().int().min(1).max(3).default(2),
-  fuzzBudget: z.number().int().min(0).max(40).default(40),
+  // sized for the 300 s Vercel function limit (see demo launcher)
+  k: z.number().int().min(1).max(2).default(1),
+  fuzzBudget: z.number().int().min(0).max(20).default(6),
 });
 export type HostedRequest = z.infer<typeof HostedRequestSchema>;
 

@@ -54,11 +54,11 @@ describe("rateLimit", () => {
 });
 
 describe("HostedRequestSchema", () => {
-  it("defaults to haiku, k=2, budget 40", () => {
-    expect(HostedRequestSchema.parse({ world: "refunddesk" })).toEqual({ world: "refunddesk", model: "claude-haiku-5-5", k: 2, fuzzBudget: 40 });
+  it("defaults to haiku, k=1, budget 6", () => {
+    expect(HostedRequestSchema.parse({ world: "refunddesk" })).toEqual({ world: "refunddesk", model: "claude-haiku-5-5", k: 1, fuzzBudget: 6 });
   });
-  it("rejects opus, k>3, fuzzBudget>40, unknown worlds", () => {
-    for (const bad of [{ model: "claude-opus-5-5" }, { k: 4 }, { fuzzBudget: 41 }, { world: "nope" }]) {
+  it("rejects opus, k>2, fuzzBudget>20, unknown worlds", () => {
+    for (const bad of [{ model: "claude-opus-5-5" }, { k: 3 }, { fuzzBudget: 21 }, { world: "nope" }]) {
       expect(HostedRequestSchema.safeParse({ world: "refunddesk", ...bad }).success).toBe(false);
     }
   });

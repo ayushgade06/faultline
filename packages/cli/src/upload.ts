@@ -9,7 +9,7 @@ import type { Counterexample } from "@faultline/engine";
 import type { z } from "zod";
 import type { RunSummary, TrialRecord } from "./store.ts";
 
-export const DEFAULT_URL = "https://faultline.vercel.app"; // placeholder until the hosted backend is deployed; override with FAULTLINE_URL
+export const DEFAULT_URL = "https://faultline-sable.vercel.app"; // placeholder until the hosted backend is deployed; override with FAULTLINE_URL
 
 export class UploadError extends Error {
   status?: number;
