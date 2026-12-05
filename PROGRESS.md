@@ -5,22 +5,22 @@ Source of truth: `HACKATHON_PROJECT_PLAN.md` (sections 14–19). This file track
 ## Milestones
 | M | Status | Notes |
 |---|---|---|
-| M0 Monorepo, CI, deploy skeleton | in progress | pnpm workspace, Node ≥22.18 native TS type-stripping |
-| M1 Engine primitives + RefundDesk | in progress | |
-| M2 Crumple Zone | in progress | |
-| M3 Reference agent + runner + invariants + scoring | in progress | |
-| M4 Proxies | todo | |
-| M5 CLI + ReleasePilot | in progress (world) | |
-| M6 Fuzzer + shrinker + corpus | in progress | |
-| M7 Hardening + gateway | todo | |
-| M8 Web foundation | done (undeployed) | scaffold, schema, queries, writers (`db/writes.ts`), ingestion API `/api/v1/*`, token hashing, Auth.js GitHub (off unless configured), rate limits |
-| M9 Dashboard UI | in progress | All pages built and data-driven with loading, empty and error states. Playwright journey spec waits for real campaign data |
-| M10 Hosted demo | in progress | Runner, caps, harden, health done and verified live (see Hosted runner). Not deployed |
-| M11 Tool twins | todo | |
-| M12 GitHub Action | todo | |
-| M13 Leaderboard + field study | todo | |
-| M14 Reliability/perf/security | todo | |
-| M15 Docs + submission | todo | |
+| M0 Monorepo, CI, deploy skeleton | done | public repo github.com/ayushgade06/faultline, CI green (typecheck + tests + web build) |
+| M1 Engine primitives + RefundDesk | done | |
+| M2 Crumple Zone | done | + response-integrity retry, schema-aware idempotency (dogfooding fixes) |
+| M3 Reference agent + runner + invariants + scoring | done | |
+| M4 Proxies | done | 1.2–2.5 ms overhead (localhost) |
+| M5 CLI + ReleasePilot | done | |
+| M6 Fuzzer + shrinker + corpus | done | corpora committed under examples/reference-*/.faultline/corpus |
+| M7 Hardening + gateway | done | RefundDesk ACCEPTED 93→98 held-out; ReleasePilot REJECTED 58→56 (gate held) |
+| M8 Web foundation | done | deployed: faultline-sable.vercel.app (Neon) |
+| M9 Dashboard UI | done | polish pass: invalid states muted, judge cost, engine cx ids, project pages, 390px check. Playwright journey still needs E2E_CAMPAIGN_ID run |
+| M10 Hosted demo | done | live, $5/day cap, k≤2 fuzz≤20 |
+| M11 Tool twins | done | live Opus synthesis 9/9 held-out conformance |
+| M12 GitHub Action | partial | action.yml written; demo PRs need ANTHROPIC_API_KEY as a repo secret (manual) |
+| M13 Leaderboard + field study | partial | leaderboard derived from real campaigns (2 rows); no multi-model sweep or field study |
+| M14 Reliability/perf/security | partial | secret scan clean, tokens hashed, caps; no load test |
+| M15 Docs + submission | done | README with measured results, docs/SUBMISSION.md |
 
 ## Decisions & deviations
 - **No build step for workspace packages.** Packages export `./src/index.ts`; Node ≥22.18 runs TS via native type stripping (`erasableSyntaxOnly` enforced in tsconfig). Next.js consumes them via `transpilePackages`. The CLI gets an esbuild bundle only for npm distribution.
@@ -57,6 +57,11 @@ Source of truth: `HACKATHON_PROJECT_PLAN.md` (sections 14–19). This file track
 ## Measured numbers
 - Hosted RefundDesk/Haiku k=1 fuzz 6: campaign e0fe47f9-c8a4-4714-8883-06d3ba619d5c, 70 trials, score 95 (control failed, so marked invalid), 3 counterexamples, cost $0.469 incl. Judge, 3m41s. Hardening 6b900913-8bef-4707-8946-b89bd33506f3: rejected after 2 iterations (held-out 73 -> 50, 1/3 counterexamples fixed), about $0.67.
 - CLI `faultline test --upload` (k=1, fuzz 6, in-process) to project faultline-dev: campaign e4b9f2bd-1b56-4642-b987-cf89a52381af, 66 trials, score 77, 4 counterexamples.
+
+## Campaign results (5 Dec, fixed worlds, haiku-5-5, k=3, fuzz 40, seed 7)
+- RefundDesk campaign 06d28f27-448a-42b1-836e-dd29456a0b7c: 93/100 valid, 3 counterexamples. Hardening accepted: held-out 93→98, policy in examples/reference-refunddesk/crumple.policy.json. Featured on the landing page.
+- ReleasePilot campaign 3764e743-2cbd-49a7-8d2a-dbff149be2aa: 90/100 valid, 4 counterexamples. Hardening rejected twice (pre- and post-runtime fixes): best 58→56.
+- First hardening attempts (before fixes) were rejected and exposed three Faultline bugs: blanket idempotency key on tools without that param; storm metric counting policy retries; truncated 200 responses not retried. Plus: protect-layer model timeouts ran on the compressed virtual clock (fixed: protectClock = real clock).
 
 ## Known issues
 - Hosted default size (k=2, fuzz 40) probably needs more than 300 s; untested at that size. Set maxDuration 800 on Pro or lower the defaults.

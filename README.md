@@ -7,7 +7,19 @@ Faultline is property-based chaos testing for tool-using AI agents. It sits betw
 - **Live dashboard + zero-setup demo:** https://faultline-sable.vercel.app
 - **Methodology:** [docs/METHODOLOGY.md](docs/METHODOLOGY.md) · **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · **Progress log + measured numbers:** [PROGRESS.md](PROGRESS.md)
 
-<!-- RESULTS -->
+## Measured results (real runs, 5 Dec 2026)
+
+Agent under test: the reference agent on `claude-haiku-5-5`, k = 3, fuzz budget 40, seed 7. Every number links to a persisted campaign.
+
+| | RefundDesk | ReleasePilot |
+|---|---|---|
+| Campaign | [`06d28f27`](https://faultline-sable.vercel.app/campaigns/06d28f27-448a-42b1-836e-dd29456a0b7c) | [`3764e743`](https://faultline-sable.vercel.app/campaigns/3764e743-2cbd-49a7-8d2a-dbff149be2aa) |
+| Score (validity) | 93/100, valid (control 3/3) | 90/100, valid (control 3/3) |
+| Failing scenarios | S08 model 429 (0/3), S06 empty lookup (2/3) | S08 model 429 (0/3), S09 deploy outage (0/3) |
+| Minimal counterexamples | 3, e.g. *503 on every `issue_refund` → 503 on `escalate_to_human` #1* (repro 3/3, shrunk 5 → 2 faults in 15 evaluations) | 4, e.g. *429 on every `run_smoke_tests`* (repro 3/3, shrunk 4 → 1 fault in 7 evaluations) |
+| Hardening (held-out seed set B) | **Accepted**: 93 → 98, all 3 counterexamples fixed 3/3, no regression, control passes (117 verification trials, $0.95) → [`crumple.policy.json`](examples/reference-refunddesk/crumple.policy.json) | **Rejected**: best candidate 58 → 56; persistent deploy outages are not fixable by retry policy, and the gate refused to pretend otherwise (168 trials, $1.40) |
+
+Cost of a campaign is dominated by the judge (~$1.1); the agent itself costs cents, and a re-run hits the replay cache (95–98% of steps), so the second RefundDesk run cost $0.0018 in agent calls. Proxy overhead is 1.2–2.5 ms per call (localhost); a synthesized Tool Twin matched 9/9 held-out recorded calls. Details and methodology in [PROGRESS.md](PROGRESS.md) and [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
 ## Why
 
